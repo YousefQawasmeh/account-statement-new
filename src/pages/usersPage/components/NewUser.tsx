@@ -35,6 +35,7 @@ const Users = () => {
   const query: any = new URLSearchParams(search);
   const [newUser, setNewUser] = useState<IUser>({
     total: 0,
+    balance: 0,
     name: query.get('name') || "",
     subName: "",
     phone: query.get('phone') || "",
@@ -70,6 +71,7 @@ const Users = () => {
       .then(() => {
         setNewUser({
           total: 0,
+    balance: 0,
           name: "",
           phone: "",
           phone2: "",

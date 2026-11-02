@@ -20,7 +20,9 @@ const OverdueUsers = () => {
             const data = await getOverdueUsers(days);
             setUsersRows(data.map((user: any, index: number) => ({
                 id: index,
-                ...user
+                ...user,
+                total: Number(user.balance ?? user.total ?? 0),
+                balance: Number(user.balance ?? user.total ?? 0),
             })));
         } catch (error: any) {
             alert(error.message || "حدث خطأ في جلب التقرير");
@@ -112,9 +114,10 @@ const OverdueUsers = () => {
             headerName: 'الرصيد',
             width: 100,
             type: 'number',
+            valueGetter: (params) => Number(params.row?.balance ?? params.row?.total ?? 0),
             renderCell: (params) => (
                 <Typography variant="body2">
-                    {params.value} {getCurrencySymbol(params.row?.currency || "شيكل")}
+                    {Number(params.value ?? 0)} {getCurrencySymbol(params.row?.currency || "شيكل")}
                 </Typography>
             )
         },

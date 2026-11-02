@@ -64,7 +64,8 @@ const ChecksTable = ({ checks, setChecks, viewOnly = false, columnsHidden, onRow
             type: "number",
             editable: true && !viewOnly,
             width: viewOnly ? 90 : 90,
-            valueFormatter: (params) => (+params.value),
+            valueGetter: (params) => Number(params.value ?? 0),
+            valueFormatter: (params) => Number(params.value ?? 0),
             // renderCell: (params) => <Typography variant="body2">{params.value} {getCurrencySymbol(params.row?.currency || "شيكل")}</Typography>
         },
         {

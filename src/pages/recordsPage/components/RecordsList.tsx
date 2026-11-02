@@ -62,7 +62,8 @@ const RecordsList = (props: Props) => {
 
     const refreshTotalsValues = (recordsToDisplay?: any[]) => {
         const records = recordsToDisplay || filteredRecordsRows
-        let preTotal: number = reportForUser && user ? user?.total - records.reduce((a: number, b: IRecord) => b.id === "firstRecord" || b.id === "total" ? a : (a + b.amount), 0) : 0
+        const userBalance = Number(user?.balance ?? user?.total ?? 0);
+        let preTotal: number = reportForUser && user ? userBalance - records.reduce((a: number, b: IRecord) => b.id === "firstRecord" || b.id === "total" ? a : (a + Number(b.amount || 0)), 0) : 0
         let deptorSum: number = 0
         let creditorSum: number = 0
         let checksSum: number = 0
@@ -82,14 +83,16 @@ const RecordsList = (props: Props) => {
                 return { ...record, subTotal: preTotal }
             }
 
-            if (record.amount > 0) {
-                deptorSum += record.amount
+            const recordAmount = Number(record.amount || 0);
+            if (recordAmount > 0) {
+                deptorSum += recordAmount
             } else {
-                creditorSum += record.amount
+                creditorSum += recordAmount
             }
 
-            checksSum += record.checks?.reduce((total, check) => moment(check.dueDate).isAfter(record.date) ? (total + check.amount) : total, 0) || 0
-            preTotal += record.amount
+            checksSum += record.checks?.reduce((total, check) => moment(check.dueDate).isAfter(record.date) ? (total + Number(check.amount || 0)) : total, 0) || 0
+            preTotal += recordAmount;
+            record.amount = recordAmount;
             return { ...record, subTotal: preTotal }
         })
         setFilteredRecordsRows(data)
@@ -113,9 +116,13 @@ const RecordsList = (props: Props) => {
                     date: record.date,
                     type: record.type,
                     typeTitle: record.type?.title,
-                    amount: record.amount,
+                    amount: Number(record.amount || 0),
                     notes: record.notes,
-                    user: record.user,
+                    user: record.user ? {
+                        ...record.user,
+                        balance: Number(record.user.balance ?? record.user.total ?? 0),
+                        total: Number(record.user.balance ?? record.user.total ?? 0),
+                    } : record.user,
                     fullName: fullName,
                     cardId: record.user?.cardId,
                     createdAt: record.createdAt,
@@ -206,7 +213,7 @@ const RecordsList = (props: Props) => {
                 type: 'number',
                 editable: true,
                 sortComparator: sortComparator,
-                valueGetter: (params) => params.value ?? (params.row.amount >= 0 ? params.row.amount : ""),
+                valueGetter: (params) => params.value ?? (Number(params.row.amount) >= 0 ? Number(params.row.amount) : ""),
             },
             {
                 field: 'creditor',
@@ -215,7 +222,7 @@ const RecordsList = (props: Props) => {
                 type: 'number',
                 editable: true,
                 sortComparator: sortComparator,
-                valueGetter: (params) => params.value ?? (params.row.amount < 0 ? params.row.amount * -1 : ""),
+                valueGetter: (params) => params.value ?? (Number(params.row.amount) < 0 ? Number(params.row.amount) * -1 : ""),
             },
             {
                 field: 'typeTitle',
@@ -453,7 +460,7 @@ const RecordsList = (props: Props) => {
                                             </Box>
                                             <Box sx={{ display: "flex", gap: '40px', alignItems: 'center' }}>
                                                 <p style={{ fontSize: '18px' }}>رقم البطاقة : {user?.cardId}</p>
-                                                <p style={{ fontSize: '18px' }}>المجموع  : {user?.total ?? 0}</p>
+                                                <p style={{ fontSize: '18px' }}>المجموع  : {Number(user?.balance ?? user?.total ?? 0)}</p>
                                                 <p>
 
                                                     <Chip

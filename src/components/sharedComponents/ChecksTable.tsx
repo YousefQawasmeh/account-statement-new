@@ -43,7 +43,8 @@ const ChecksTable: React.FC<ChecksTableProps> = ({ checks, onRowDoubleClick, wit
             type: 'number',
             disableColumnMenu: true,
             sortable: false,
-            renderCell: (params) => <Typography variant="body2" sx={{ width: "100%", textAlign: "end" }}>{+params.value} {getCurrencySymbol(params.row.currency || "شيكل")}</Typography>
+            valueGetter: (params) => Number(params.value ?? 0),
+            renderCell: (params) => <Typography variant="body2" sx={{ width: "100%", textAlign: "end" }}>{Number(params.value ?? 0)} {getCurrencySymbol(params.row.currency || "شيكل")}</Typography>
         },
         {
             field: 'dueDate',

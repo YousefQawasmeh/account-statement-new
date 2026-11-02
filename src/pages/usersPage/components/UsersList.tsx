@@ -37,7 +37,8 @@ const UsersList = () => {
             headerName: 'الرصيد',
             width: 130,
             type: 'number',
-            renderCell: (params) => <Typography variant="body2">{params.value} {!displayedColumns.currency && getCurrencySymbol(params.row?.currency || "شيكل")}</Typography>
+            valueGetter: (params) => Number(params.row?.balance ?? params.row?.total ?? 0),
+            renderCell: (params) => <Typography variant="body2">{Number(params.value ?? 0)} {!displayedColumns.currency && getCurrencySymbol(params.row?.currency || "شيكل")}</Typography>
         },
         {
             field: 'currency',
@@ -98,6 +99,7 @@ const UsersList = () => {
             width: 130,
             editable: true,
             type: 'number',
+            valueGetter: (params) => Number(params.value ?? 0)
         },
         {
             field: 'hidden',
@@ -164,7 +166,8 @@ const UsersList = () => {
                 phone2: user.phone2,
                 type: user.type,
                 notes: user.notes,
-                total: user.total,
+                total: Number(user.balance ?? user.total ?? 0),
+                balance: Number(user.balance ?? user.total ?? 0),
                 limit: user.limit,
                 active: user.active,
                 currency: user.currency
