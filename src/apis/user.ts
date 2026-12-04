@@ -70,8 +70,7 @@ export const getUsers = async () => {
     const res = await apiClient.get(`${API_URL}`);
     res.data.forEach((user: any) => {
         user.fullName = user.subName ? `${user.name} (${user.subName})` : user.name;
-        user.balance = Number(user.balance ?? user.total ?? 0);
-        user.total = user.balance;
+        user.balance = Number(user.balance ?? 0);
     });
     return res;
 }
@@ -80,8 +79,7 @@ export const getUserById = async (id: string) => {
     const res = await apiClient.get(`${API_URL}/${id}`);
     if (res.data) {
         res.data.fullName = res.data.subName ? `${res.data.name} (${res.data.subName})` : res.data.name;
-        res.data.balance = Number(res.data.balance ?? res.data.total ?? 0);
-        res.data.total = res.data.balance;
+        res.data.balance = Number(res.data.balance ?? 0);
     }
     return res;
 }
@@ -90,8 +88,7 @@ export const getUserByCardId = async (cardId: number) => {
     const res = await apiClient.get(`${API_URL}/card/${cardId}`);
     if (res.data) {
         res.data.fullName = res.data.subName ? `${res.data.name} (${res.data.subName})` : res.data.name;
-        res.data.balance = Number(res.data.balance ?? res.data.total ?? 0);
-        res.data.total = res.data.balance;
+        res.data.balance = Number(res.data.balance ?? 0);
     }
     return res;
 }

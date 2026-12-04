@@ -68,7 +68,7 @@ const RecordsList = (props: Props) => {
 
     const refreshTotalsValues = (recordsToDisplay?: any[]) => {
         const records = recordsToDisplay || filteredRecordsRows
-        const userBalance = Number(user?.balance ?? user?.total ?? 0);
+        const userBalance = Number(user?.balance ?? 0);
         let preTotal: number = reportForUser && user ? userBalance - records.reduce((a: number, b: IRecord) => b.id === "firstRecord" || b.id === "total" ? a : (a + Number(b.amount || 0)), 0) : 0
         let deptorSum: number = 0
         let creditorSum: number = 0
@@ -119,8 +119,7 @@ const RecordsList = (props: Props) => {
                 notes: record.notes,
                 user: record.user ? {
                     ...record.user,
-                    balance: Number(record.user.balance ?? record.user.total ?? 0),
-                    total: Number(record.user.balance ?? record.user.total ?? 0),
+                    balance: Number(record.user.balance ?? 0),
                 } : record.user,
                 fullName: fullName,
                 cardId: record.user?.cardId,
@@ -519,7 +518,7 @@ const RecordsList = (props: Props) => {
                                             </Box>
                                             <Box sx={{ display: "flex", gap: '40px', alignItems: 'center' }}>
                                                 <p style={{ fontSize: '18px' }}>رقم البطاقة : {user?.cardId}</p>
-                                                <p style={{ fontSize: '18px' }}>المجموع  : {Number(user?.balance ?? user?.total ?? 0)}</p>
+                                                <p style={{ fontSize: '18px' }}>المجموع  : {Number(user?.balance ?? 0)}</p>
                                                 <p>
 
                                                     <Chip

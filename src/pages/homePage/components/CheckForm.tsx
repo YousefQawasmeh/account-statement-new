@@ -74,6 +74,8 @@ const CheckForm = ({ handleDelete, checkDetails, setCheckDetails, banks, viewOnl
                 <TextField
                     label="المبلغ"
                     name="amount"
+                    type="number"
+                    inputProps={{ step: "0.01" }}
                     value={checkDetails.amount}
                     onChange={handleChange}
                     sx={{ m: 0, width: "150px" }}

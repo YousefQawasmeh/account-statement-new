@@ -113,9 +113,9 @@ const Home = () => {
       checks: values?.checks?.map((check: any) => check?.id ? ({id: check?.id}) : check)
     }).then(() => {
       if (!selectedUser?.cardId) return
-      const currentBalance = Number(selectedUser?.balance ?? selectedUser?.total ?? 0);
+      const currentBalance = Number(selectedUser?.balance ?? 0);
       const newBalance = currentBalance + parsedAmount;
-      setUsers({ ...users, [selectedUser?.cardId]: { ...selectedUser, total: newBalance, balance: newBalance } })
+      setUsers({ ...users, [selectedUser?.cardId]: { ...selectedUser, balance: newBalance } })
       setValues({})
     }).catch(err => alert(err.message || err))
   }
@@ -320,7 +320,7 @@ const Home = () => {
           </Typography>
           <TextField
             autoComplete={"off"}
-            value={selectedUser ? Number(selectedUser?.balance ?? selectedUser?.total ?? 0) : ""}
+            value={selectedUser ? Number(selectedUser?.balance ?? 0) : ""}
             size='small'
             fullWidth
             placeholder='الرصيد'

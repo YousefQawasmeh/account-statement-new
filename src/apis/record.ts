@@ -26,8 +26,7 @@ export interface PaginatedResponse<T> {
 const normalizeRecord = (record: any) => {
     record.amount = Number(record.amount || 0);
     if (record.user) {
-        record.user.balance = Number(record.user.balance ?? record.user.total ?? 0);
-        record.user.total = record.user.balance;
+        record.user.balance = Number(record.user.balance ?? 0);
     }
     if (Array.isArray(record.checks)) {
         record.checks.forEach((check: any) => {

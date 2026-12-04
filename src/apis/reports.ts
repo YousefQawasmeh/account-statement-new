@@ -7,8 +7,7 @@ export const getUsersWithMismatchedTotal = async (): Promise<any[]> => {
   const data = await response.data;
   if (Array.isArray(data)) {
     data.forEach((user: any) => {
-      user.balance = Number(user.balance ?? user.total ?? 0);
-      user.total = user.balance;
+      user.balance = Number(user.balance ?? 0);
       if (user.totalRecordsAmount !== undefined) {
         user.totalRecordsAmount = Number(user.totalRecordsAmount || 0);
       }
@@ -22,8 +21,7 @@ export const getOverdueUsers = async (days: number): Promise<any> => {
   const data = await response.data;
   if (Array.isArray(data)) {
     data.forEach((user: any) => {
-      user.balance = Number(user.balance ?? user.total ?? 0);
-      user.total = user.balance;
+      user.balance = Number(user.balance ?? 0);
     });
   }
   return data;
