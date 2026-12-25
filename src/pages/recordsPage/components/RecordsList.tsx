@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import Box from '@mui/material/Box';
 import { DataGrid, GridColDef, GridDeleteIcon, GridFooterContainer, GridPagination, GridToolbarContainer, GridToolbarColumnsButton, GridToolbarExport, GridToolbarQuickFilter } from '@mui/x-data-grid';
 import { IRecord } from "../../../types.ts";
@@ -60,9 +60,16 @@ const RecordsList = (props: Props) => {
     const [imagesToShow, setImagesToShow] = useState<any[]>([]);
     const [filteredRecordsRows, setFilteredRecordsRows] = useState<IRecord[]>([]);
 
+    // Server-side pagination state
+    const [paginationModel, setPaginationModel] = useState({ page: 0, pageSize: 50 });
+    const [totalRows, setTotalRows] = useState(0);
+    const [loading, setLoading] = useState(false);
+    const [searchQuery, setSearchQuery] = useState('');
+
     const refreshTotalsValues = (recordsToDisplay?: any[]) => {
         const records = recordsToDisplay || filteredRecordsRows
-        let preTotal: number = reportForUser && user ? user?.total - records.reduce((a: number, b: IRecord) => b.id === "firstRecord" || b.id === "total" ? a : (a + b.amount), 0) : 0
+        const userBalance = Number(user?.balance ?? 0);
+        let preTotal: number = reportForUser && user ? userBalance - records.reduce((a: number, b: IRecord) => b.id === "firstRecord" || b.id === "total" ? a : (a + Number(b.amount || 0)), 0) : 0
         let deptorSum: number = 0
         let creditorSum: number = 0
         let checksSum: number = 0
@@ -82,14 +89,16 @@ const RecordsList = (props: Props) => {
                 return { ...record, subTotal: preTotal }
             }
 
-            if (record.amount > 0) {
-                deptorSum += record.amount
+            const recordAmount = Number(record.amount || 0);
+            if (recordAmount > 0) {
+                deptorSum += recordAmount
             } else {
-                creditorSum += record.amount
+                creditorSum += recordAmount
             }
 
-            checksSum += record.checks?.reduce((total, check) => moment(check.dueDate).isAfter(record.date) ? (total + check.amount) : total, 0) || 0
-            preTotal += record.amount
+            checksSum += record.checks?.reduce((total, check) => moment(check.dueDate).isAfter(record.date) ? (total + Number(check.amount || 0)) : total, 0) || 0
+            preTotal += recordAmount;
+            record.amount = recordAmount;
             return { ...record, subTotal: preTotal }
         })
         setFilteredRecordsRows(data)
@@ -98,50 +107,101 @@ const RecordsList = (props: Props) => {
         setChecksSum(checksSum);
     }
 
-    const getRecordsFromDB = () => {
-        getRecords({ ...filters, date: { from: dateStringFrom, to: dateStringTo } }).then((res) => {
-            const firstRecord = {
-                notes: 'رصيد سابق',
-                id: 'firstRecord',
-                date: res.data?.[0]?.date || dateStringFrom,
-            }
-
-            const recordsRows = res.data.map((record: IRecord) => {
-                const fullName = record.user?.subName ? `${record.user.name} (${record.user.subName})` : record.user.name
-                return {
-                    id: record.id,
-                    date: record.date,
-                    type: record.type,
-                    typeTitle: record.type?.title,
-                    amount: record.amount,
-                    notes: record.notes,
-                    user: record.user,
-                    fullName: fullName,
-                    cardId: record.user?.cardId,
-                    createdAt: record.createdAt,
-                    deletedAt: record.deletedAt,
-                    checks: record.checks,
-                    images: record.images
-
-                }
-            })
-
-            const totalRecord = {
-                id: 'total',
+    const mapRecords = (recordsList: any[]): any[] => {
+        return recordsList.map((record: IRecord) => {
+            const fullName = record.user?.subName ? `${record.user.name} (${record.user.subName})` : record.user?.name;
+            return {
+                id: record.id,
+                date: record.date,
+                type: record.type,
+                typeTitle: record.type?.title,
+                amount: Number(record.amount || 0),
+                notes: record.notes,
+                user: record.user ? {
+                    ...record.user,
+                    balance: Number(record.user.balance ?? 0),
+                } : record.user,
+                fullName: fullName,
+                cardId: record.user?.cardId,
+                createdAt: record.createdAt,
+                deletedAt: record.deletedAt,
+                checks: record.checks,
+                images: record.images
             };
-
-            const recordsToDisplay = reportForUser ? [firstRecord, ...recordsRows, totalRecord] : [...recordsRows, totalRecord];
-            setRecordsRows(recordsToDisplay);
-            setFilteredRecordsRows(recordsToDisplay);
-            refreshTotalsValues(recordsToDisplay)
         });
     };
-    useEffect(() => {
-        getRecordsFromDB()
-    }, [filters, dateStringFrom, dateStringTo])
+
+    const getRecordsFromDB = useCallback(() => {
+        setLoading(true);
+
+        const apiFilters: any = {
+            ...filters,
+            date: { from: dateStringFrom, to: dateStringTo },
+        };
+
+        if (reportForUser) {
+            // Report mode: fetch ALL records to calculate running balances correctly
+            apiFilters.limit = -1;
+        } else {
+            // Normal mode: server-side pagination
+            apiFilters.page = paginationModel.page + 1; // DataGrid is 0-indexed, API is 1-indexed
+            apiFilters.limit = paginationModel.pageSize;
+            if (chipsFilters.type) {
+                apiFilters.userTypeId = chipsFilters.type;
+            }
+            if (chipsFilters.currency) {
+                apiFilters.currency = chipsFilters.currency;
+            }
+            if (searchQuery) {
+                apiFilters.search = searchQuery;
+            }
+        }
+
+        getRecords(apiFilters).then((result) => {
+            const recordsRows = mapRecords(result.data);
+
+            if (reportForUser) {
+                const firstRecord: any = {
+                    notes: 'رصيد سابق',
+                    id: 'firstRecord',
+                    date: recordsRows?.[0]?.date || dateStringFrom,
+                };
+                const totalRecord: any = {
+                    id: 'total',
+                };
+                const recordsToDisplay: any[] = [firstRecord, ...recordsRows, totalRecord];
+                setRecordsRows(recordsToDisplay as any);
+                setFilteredRecordsRows(recordsToDisplay as any);
+                setTotalRows(recordsToDisplay.length);
+                refreshTotalsValues(recordsToDisplay);
+            } else {
+                const totalRecord: any = {
+                    id: 'total',
+                };
+                const recordsToDisplay: any[] = [...recordsRows, totalRecord];
+                setRecordsRows(recordsToDisplay as any);
+                setFilteredRecordsRows(recordsToDisplay as any);
+                setTotalRows(result.total);
+                refreshTotalsValues(recordsToDisplay);
+            }
+        }).finally(() => {
+            setLoading(false);
+        });
+    }, [filters, dateStringFrom, dateStringTo, paginationModel, chipsFilters, searchQuery, reportForUser]);
 
     useEffect(() => {
-        const applyFilters = () => {
+        getRecordsFromDB()
+    }, [getRecordsFromDB])
+
+    // Reset page to 0 when date, filters, or search change (only for server-side mode)
+    useEffect(() => {
+        if (!reportForUser) {
+            setPaginationModel(prev => ({ ...prev, page: 0 }));
+        }
+    }, [filters, dateStringFrom, dateStringTo, chipsFilters, searchQuery, reportForUser]);
+
+    useEffect(() => {
+        if (reportForUser) {
             let filteredRecords = [...recordsRows];
 
             if (chipsFilters.type) {
@@ -153,11 +213,9 @@ const RecordsList = (props: Props) => {
             }
 
             setFilteredRecordsRows(filteredRecords);
-            refreshTotalsValues(filteredRecords)
-        };
-
-        applyFilters();
-    }, [chipsFilters, user, recordsRows]);
+            refreshTotalsValues(filteredRecords);
+        }
+    }, [chipsFilters, user, recordsRows, reportForUser]);
 
     useEffect(() => {
         const columns: GridColDef[] = [
@@ -206,7 +264,7 @@ const RecordsList = (props: Props) => {
                 type: 'number',
                 editable: true,
                 sortComparator: sortComparator,
-                valueGetter: (params) => params.value ?? (params.row.amount >= 0 ? params.row.amount : ""),
+                valueGetter: (params) => params.value ?? (Number(params.row.amount) >= 0 ? Number(params.row.amount) : ""),
             },
             {
                 field: 'creditor',
@@ -215,7 +273,7 @@ const RecordsList = (props: Props) => {
                 type: 'number',
                 editable: true,
                 sortComparator: sortComparator,
-                valueGetter: (params) => params.value ?? (params.row.amount < 0 ? params.row.amount * -1 : ""),
+                valueGetter: (params) => params.value ?? (Number(params.row.amount) < 0 ? Number(params.row.amount) * -1 : ""),
             },
             {
                 field: 'typeTitle',
@@ -224,9 +282,6 @@ const RecordsList = (props: Props) => {
                 editable: false,
                 disableColumnMenu: true,
                 sortable: false,
-                // valueFormatter(params) {
-                //     return params.value?.title
-                // },
             },
             {
                 field: 'fullName',
@@ -234,9 +289,6 @@ const RecordsList = (props: Props) => {
                 width: 180,
                 disableColumnMenu: true,
                 sortComparator: sortComparator,
-                // valueFormatter(params) {
-                //     return params.value?.name
-                // }
             },
             {
                 field: 'notes',
@@ -308,7 +360,6 @@ const RecordsList = (props: Props) => {
             }
         ]
         setColumns(columns)
-        // getRecordsFromDB()
         filters.cardId && getUserByCardId(filters.cardId).then(res => setUser(res.data))
     }, [])
 
@@ -372,6 +423,20 @@ const RecordsList = (props: Props) => {
                 }
                 rows={filteredRecordsRows}
                 columns={columns}
+                loading={loading}
+                // Server-side pagination for normal mode, client-side for report mode
+                paginationMode={reportForUser ? "client" : "server"}
+                rowCount={reportForUser ? undefined : totalRows}
+                paginationModel={paginationModel}
+                onPaginationModelChange={setPaginationModel}
+                pageSizeOptions={[25, 50, 100]}
+                filterMode={reportForUser ? "client" : "server"}
+                onFilterModelChange={(model) => {
+                    if (!reportForUser) {
+                        const q = model.quickFilterValues?.join(' ').trim() || '';
+                        setSearchQuery(q);
+                    }
+                }}
                 disableDensitySelector
                 disableColumnFilter
                 columnVisibilityModel={displayedColumns}
@@ -453,7 +518,7 @@ const RecordsList = (props: Props) => {
                                             </Box>
                                             <Box sx={{ display: "flex", gap: '40px', alignItems: 'center' }}>
                                                 <p style={{ fontSize: '18px' }}>رقم البطاقة : {user?.cardId}</p>
-                                                <p style={{ fontSize: '18px' }}>المجموع  : {user?.total ?? 0}</p>
+                                                <p style={{ fontSize: '18px' }}>المجموع  : {Number(user?.balance ?? 0)}</p>
                                                 <p>
 
                                                     <Chip
@@ -545,7 +610,7 @@ const RecordsList = (props: Props) => {
                                 </Box>
                                 <GridPagination
                                     labelRowsPerPage="عدد السجلات في الصفحة"
-                                    labelDisplayedRows={({ to, from, count }) => `${to}-${from} من ${count}`}
+                                    labelDisplayedRows={({ to, from, count }) => `${to}-${from} من ${count !== -1 ? count : `أكثر من ${to}`}`}
                                 />
                             </GridFooterContainer>
                         )
@@ -553,17 +618,17 @@ const RecordsList = (props: Props) => {
                 }}
                 slotProps={{
                     toolbar: {
-                        showQuickFilter: true,
-                        printOptions: {
-                            fields: reportForUser ? ['date', 'subTotal', 'debtor', 'creditor', 'notes'] : ['date', 'subTotal', 'debtor', 'creditor', 'fullName', 'notes', 'cardId'],
-                            hideFooter: true
-                        }
+                        // showQuickFilter: true,   
+                        // printoptions: {
+                        //     fields: reportForUser ? ['date', 'subTotal', 'debtor', 'creditor', 'notes'] : ['date', 'subTotal', 'debtor', 'creditor', 'fullName', 'notes', 'cardId'],
+                        //     hideFooter: true
+                        // }
                     },
                     pagination: {
                         labelRowsPerPage: 'عدد السجلات في الصفحة',
                         labelDisplayedRows: (paginationInfo) => {
                             const { from, to, count } = paginationInfo;
-                            return `${to}-${from} من ${count}`;
+                            return `${to}-${from} من ${count !== -1 ? count : `أكثر من ${to}`}`;
                         },
                     },
 

@@ -170,7 +170,7 @@ const Operations = ({ values, setValues, onSubmit, autoFocusId, selectedUser }: 
                                     key={button.id}
                                     onSubmit={(e) => onSubmit(e, {
                                         type: button.id,
-                                        amount: values[button.id] * button.value,
+                                        amount: Number(values[button.id] || 0) * Number(button.value),
                                     })}
                                     name={button.id.toString()}
                                     style={{ display: "flex" }}

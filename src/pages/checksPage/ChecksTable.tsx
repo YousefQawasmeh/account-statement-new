@@ -64,7 +64,8 @@ const ChecksTable = ({ checks, setChecks, viewOnly = false, columnsHidden, onRow
             type: "number",
             editable: true && !viewOnly,
             width: viewOnly ? 90 : 90,
-            valueFormatter: (params) => (+params.value),
+            valueGetter: (params) => Number(params.value ?? 0),
+            valueFormatter: (params) => Number(params.value ?? 0),
             // renderCell: (params) => <Typography variant="body2">{params.value} {getCurrencySymbol(params.row?.currency || "شيكل")}</Typography>
         },
         {
@@ -225,6 +226,11 @@ const ChecksTable = ({ checks, setChecks, viewOnly = false, columnsHidden, onRow
             onCellEditStop={(params, event: any) => {
                 if (viewOnly || !setChecks) return
                 let value = event.target?.value
+                if (params.field === "amount") {
+                    const numericValue = Number(value);
+                    if (isNaN(numericValue)) { alert("ادخل مبلغ صحيح"); return; }
+                    value = numericValue;
+                }
                 if(params.field === "currency") value = event.target.innerText
                 if(params.field === "bank") value = allBanks?.find((bank: IBank) => bank.name === event.target.innerText)?.id
                 if (value !== params.value) {

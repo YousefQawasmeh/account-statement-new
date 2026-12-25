@@ -9,7 +9,7 @@ export type ICurrency = 'دولار' | 'دينار' | 'شيكل'
 
 export type IUser = {
   [x: string]: any;
-  total: number;
+  balance: number;
   name: string;
   subName?: string;
   fullName?: string

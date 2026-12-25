@@ -97,22 +97,25 @@ const Home = () => {
       alert("ادخل رقم البطاقة")
       return
     }
-    if(isNaN(data.amount)) {
+    const parsedAmount = Number(data.amount);
+    if(isNaN(parsedAmount)) {
       alert("ادخل المبلغ")
       return
     }
-    const { type, amount } = data
+    const { type } = data
     createNewRecord({
       user: selectedUser?.id,
       date: dateString,
       type,
-      amount,
+      amount: parsedAmount,
       notes: values?.notes,
       images: values?.images,
       checks: values?.checks?.map((check: any) => check?.id ? ({id: check?.id}) : check)
     }).then(() => {
       if (!selectedUser?.cardId) return
-      setUsers({ ...users, [selectedUser?.cardId]: { ...selectedUser, total: selectedUser?.total + amount } })
+      const currentBalance = Number(selectedUser?.balance ?? 0);
+      const newBalance = currentBalance + parsedAmount;
+      setUsers({ ...users, [selectedUser?.cardId]: { ...selectedUser, balance: newBalance } })
       setValues({})
     }).catch(err => alert(err.message || err))
   }
@@ -317,7 +320,7 @@ const Home = () => {
           </Typography>
           <TextField
             autoComplete={"off"}
-            value={selectedUser?.total || ""}
+            value={selectedUser ? Number(selectedUser?.balance ?? 0) : ""}
             size='small'
             fullWidth
             placeholder='الرصيد'
