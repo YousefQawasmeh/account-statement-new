@@ -133,7 +133,8 @@ const Menu = () => {
           {"التقارير"}
         </NavLink>
       </Typography>
-      <Box>
+      <Box sx={{ display: "flex", alignItems: "center", gap: 2 }}>
+        {isAuthenticated && employee?.tenantName && (<Typography variant="h6">{employee.tenantName}</Typography>)}
         {isAuthenticated ? (
           <NavLink to="/account-statement-new/login">
             <Button color="error" variant="outlined" onClick={logout} >

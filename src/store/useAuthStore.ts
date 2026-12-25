@@ -5,6 +5,8 @@ interface Employee {
   id: string;
   username: string;
   role: string;
+  tenantId?: number;
+  tenantName?: string;
 }
 
 interface AuthState {
