@@ -5,7 +5,7 @@ import rtlPlugin from 'stylis-plugin-rtl';
 import { prefixer } from 'stylis';
 import { CacheProvider } from '@emotion/react';
 import createCache from '@emotion/cache';
-import { HomePage, UsersPage, RecordsPage, ChecksPage, RemindersPage, ReportsPage, LoginPage, EmployeesPage } from "./pages";
+import { HomePage, UsersPage, RecordsPage, ChecksPage, RemindersPage, ReportsPage, LoginPage, EmployeesPage, TenantsPage } from "./pages";
 import './App.css'
 import { Box, styled, Typography, Button } from '@mui/material';
 import { useAuthStore } from "./store/useAuthStore";
@@ -112,6 +112,11 @@ const Menu = () => {
         <NavLink to="/account-statement-new/" className={window.location.pathname === "/account-statement-new/" ? "active" : ""}>
           {"الصفحة الرئيسية"}
         </NavLink>
+        {isAuthenticated && employee?.role === "admin" && (employee?.tenantId ?? 1) === 1 && (
+          <NavLink to="/account-statement-new/tenants" className={window.location.pathname === "/account-statement-new/tenants" ? "active" : ""}>
+            {"المحلات"}
+          </NavLink>
+        )}
         {isAuthenticated && employee?.role === "admin" && (
           <NavLink to="/account-statement-new/employees" className={window.location.pathname === "/account-statement-new/employees" ? "active" : ""}>
             {"إدارة الحسابات"}
@@ -228,6 +233,10 @@ const router = createBrowserRouter([
           {
             path: "employees",
             element: <EmployeesPage />,
+          },
+          {
+            path: "tenants",
+            element: <TenantsPage />,
           },
         ],
       },
