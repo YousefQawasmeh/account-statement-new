@@ -36,7 +36,7 @@ const AddedImagesViewer = ({ images, setNewImages }: Props) => {
                 <CancelIcon />
             </IconButton>
             <img
-                src={typeof image === "string" ? (window?.location?.origin.replace(":5173", ":3000") + "/api/images?name=" + image) : URL.createObjectURL(image as Blob)}
+                src={typeof image === "string" ? (window?.location?.origin.replace(":5173", ":3000") + "/api/images?token=" + (JSON.parse(localStorage.getItem("auth-storage")||"{}")?.state?.token||"") + "&name=" + image) : URL.createObjectURL(image as Blob)}
                 alt="Selected"
                 style={{ width: "50px", height: "50px", /*objectFit: "contain"*/ }}
             />
