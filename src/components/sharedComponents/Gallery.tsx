@@ -19,10 +19,10 @@ const Gallery = ({ images, onClose }: PropsGallery) => {
         {images.map((imageURL: string) => (
             <ImageListItem key={imageURL}>
                 <img
-                    onDoubleClick={showOrginalImage(`${window?.location?.origin.replace(":5173", ":3000")}/api/images?name=${imageURL}`)}
+                    onDoubleClick={showOrginalImage(`${window?.location?.origin.replace(":5173", ":3000")}/api/images?token=${JSON.parse(localStorage.getItem("auth-storage")||"{}")?.state?.token||""}&name=${imageURL}`)}
                     style={{ objectFit: "fill" }}
-                    srcSet={`${window?.location?.origin.replace(":5173", ":3000")}/api/images?name=${imageURL}`}
-                    src={`${window?.location?.origin.replace(":5173", ":3000")}/api/images?name=${imageURL}`}
+                    srcSet={`${window?.location?.origin.replace(":5173", ":3000")}/api/images?token=${JSON.parse(localStorage.getItem("auth-storage")||"{}")?.state?.token||""}&name=${imageURL}`}
+                    src={`${window?.location?.origin.replace(":5173", ":3000")}/api/images?token=${JSON.parse(localStorage.getItem("auth-storage")||"{}")?.state?.token||""}&name=${imageURL}`}
                     //   alt={item.title}
                     loading="lazy"
                 />
